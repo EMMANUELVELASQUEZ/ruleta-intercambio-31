@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruleta Intercambio 31</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Outfit:wght@400;600;800&display=swap">
+<style>
+/* VOICE: fiesta de Año Nuevo, alegre pero elegante
+   IDEA: la ruleta de una feria de fin de año, con focos dorados
+   PICTURE: la ruleta grande, arriba, con puntero dorado
+   COLOUR and TYPE: ciruela profundo, champaña, rosa confeti / Shrikhand + Outfit
+   LAYOUT: título breve, ruleta, botón, luego lista de participantes e historial */
+:root{color-scheme:light dark;--bg:light-dark(#fff6ec,#1d0b22);--ink:light-dark(#2a0d2e,#fbeedd);--soft:light-dark(#7a5a73,#c9a9c2);--gold:#e9b949;--pink:#ff4f8b;--plum:#3b1340;--card:light-dark(#ffffff,#2a1230);--line:light-dark(#ead9cf,#45244c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Shrikhand,Georgia,serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:999px;border:0}
+button:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--plum);color:#fbeedd;padding:clamp(20px,4vw,40px) max(5vw,16px) 0;text-align:center;position:relative;overflow:hidden}
+.top h1{font-size:clamp(32px,6vw,52px);color:var(--gold)}
+.top p{margin:6px auto 0;max-width:34em;color:#e6cfe0}
+.stage{position:relative;width:min(92vw,520px);aspect-ratio:1;margin:22px auto 0}
+.stage canvas{width:100%;height:100%;display:block}
+.ptr{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:44px;height:54px;z-index:2;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4))}
+.hub{position:absolute;left:50%;top:50%;width:22%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,var(--gold) 55%,#a7771b);display:grid;place-items:center;color:var(--plum);font-family:Shrikhand,serif;font-size:clamp(16px,4vw,26px);box-shadow:0 4px 12px rgba(0,0,0,.35);z-index:2}
+.ctrl{padding:22px 0 30px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.spin{background:var(--gold);color:var(--plum);font-weight:800;font-size:20px;padding:12px 44px;box-shadow:0 6px 0 #a7771b;transition:transform .1s}
+.spin:active{transform:translateY(3px);box-shadow:0 3px 0 #a7771b}
+.spin:disabled{opacity:.5;cursor:default}
+.left{font-size:15px;color:#e6cfe0}
+.sky{position:absolute;inset:0;pointer-events:none;opacity:.5}
+</style>
+<header class="top">
+  <svg class="sky" aria-hidden="true" id="sky"></svg>
+  <h1>Ruleta del intercambio</h1>
+  <p>31 de diciembre · Gira la ruleta: quien salga queda fuera y sigue el siguiente.</p>
+  <div class="stage">
+    <svg class="ptr" viewBox="0 0 44 54" aria-hidden="true"><path d="M22 52 L4 8 Q22 -4 40 8 Z" fill="#e9b949" stroke="#fff3c4" stroke-width="3"/><circle cx="22" cy="14" r="5" fill="#3b1340"/></svg>
+    <canvas id="wheel" aria-label="Ruleta sorpresa"></canvas>
+    <div class="hub" id="hubN">?</div>
+  </div>
+  <div class="ctrl">
+    <button class="spin" id="spinBtn">¡Girar!</button>
+    <div class="left" id="leftTxt">Quedan 9 participantes</div>
+  </div>
+</header>
+
+<style>
+.grid{display:grid;gap:20px;max-width:560px;margin:0 auto;padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.box h2{font-size:24px;margin-bottom:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
+.chips li{padding:6px 14px;border-radius:999px;font-weight:600;color:#fff}
+.order{list-style:none;margin:0;padding:0;counter-reset:n}
+.order li{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);counter-increment:n}
+.order li::before{content:counter(n);width:30px;height:30px;border-radius:50%;background:var(--gold);color:var(--plum);display:grid;place-items:center;font-weight:800;flex:none}
+.empty{color:var(--soft);margin:0}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.ghost{background:transparent;color:var(--ink);border:2px solid var(--line);padding:6px 18px;font-weight:600}
+.ghost:disabled{opacity:.4;cursor:default}
+</style>
+<main class="grid">
+  <section class="box">
+    <h2>Orden de salida</h2>
+    <ol class="order" id="order"></ol>
+    <p class="empty" id="noOrder">Aún nadie ha salido.</p>
+  </section>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(20,5,22,.72);display:none;place-items:center;padding:20px;z-index:10}
+.modal.on{display:grid}
+.card{background:var(--card);color:var(--ink);border-radius:24px;padding:32px 28px;text-align:center;max-width:380px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.4);animation:pop .4s cubic-bezier(.2,1.6,.4,1)}
+.card small{color:var(--soft);font-weight:600}
+.card .who{font-family:Shrikhand,serif;font-size:clamp(36px,10vw,52px);line-height:1.05;margin:8px 0 6px;color:var(--pink);overflow-wrap:anywhere}
+.card p{margin:0 0 20px}
+.card button{background:var(--plum);color:#fbeedd;font-weight:800;padding:10px 32px}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:11;width:100%;height:100%}
+</style>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="who">
+  <div class="card">
+    <small id="turn">Turno 1</small>
+    <div class="who" id="who"></div>
+    <p id="msg">¡Sale de la ruleta!</p>
+    <button id="okBtn">Continuar</button>
+  </div>
+</div>
+<canvas id="fx"></canvas>
+
+<script>
+{
+const ALL=['Emmanuel','Kenia','Josue','Vianey','Karla','David','Ceferino','Carmen','Genevieve'];
+const COLORS=['#ff4f8b','#7b2d86','#e9b949','#1fa2c9','#ff7a3d','#5b3fd1','#d23f6b','#2bb39a','#b15be0'];
+let left=[...ALL],out=[],rot=0,spinning=false;
+const $=id=>document.getElementById(id);
+const cv=$('wheel'),ctx=cv.getContext('2d');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function draw(){
+  const dpr=window.devicePixelRatio||1,S=cv.clientWidth;
+  if(!S)return;
+  cv.width=S*dpr;cv.height=S*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+  const c=S/2,R=c-14;ctx.clearRect(0,0,S,S);
+  // aro dorado con focos
+  ctx.beginPath();ctx.arc(c,c,c-2,0,Math.PI*2);ctx.fillStyle='#a7771b';ctx.fill();
+  ctx.beginPath();ctx.arc(c,c,c-6,0,Math.PI*2);ctx.fillStyle='#e9b949';ctx.fill();
+  for(let i=0;i<24;i++){const a=i/24*Math.PI*2;ctx.beginPath();ctx.arc(c+Math.cos(a)*(c-8),c+Math.sin(a)*(c-8),3.2,0,Math.PI*2);ctx.fillStyle=i%2?'#fff3c4':'#fff';ctx.fill()}
+  const n=left.length;
+  if(!n){ctx.beginPath();ctx.arc(c,c,R,0,Math.PI*2);ctx.fillStyle='#2a1230';ctx.fill();return}
+  const seg=Math.PI*2/n;
+  for(let i=0;i<n;i++){
+    const a0=rot+i*seg,a1=a0+seg;
+    ctx.beginPath();ctx.moveTo(c,c);ctx.arc(c,c,R,a0,a1);ctx.closePath();
+    ctx.fillStyle=COLORS[i%COLORS.length];ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.stroke();
+    ctx.save();ctx.translate(c,c);ctx.rotate(a0+seg/2);
+    const fs=Math.max(18,S*0.07);
+    ctx.font=`400 ${fs}px Shrikhand, Georgia, serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle='#fff';ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=3;
+    ctx.fillText('?',R*0.72,0);ctx.restore();
+  }
+  // sombra interior suave
+  const g=ctx.createRadialGradient(c,c,R*0.2,c,c,R);g.addColorStop(0,'rgba(255,255,255,.12)');g.addColorStop(1,'rgba(0,0,0,.18)');
+  ctx.beginPath();ctx.arc(c,c,R,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
+}
+const ro=new ResizeObserver(draw);ro.observe(cv);
+
+function render(){
+  $('order').innerHTML=out.map(n=>`<li>${esc(n)}</li>`).join('');
+  $('noOrder').style.display=out.length?'none':'block';
+  
+  $('leftTxt').textContent=left.length?(left.length===1?'Queda 1 participante':`Quedan ${left.length} participantes`):'¡Todos salieron! Feliz Año Nuevo 🎉';
+  $('spinBtn').disabled=spinning||!left.length;
+  $('spinBtn').textContent=left.length===1?'Última vuelta':'¡Girar!';
+  draw();
+}
+
+function spin(){
+  if(spinning||!left.length)return;
+  spinning=true;render();
+  const n=left.length,seg=Math.PI*2/n;
+  const buf=new Uint32Array(1);crypto.getRandomValues(buf);
+  const win=buf[0]%n;
+  const jitter=(Math.random()-.5)*seg*0.7;
+  let target=-Math.PI/2-(win+.5)*seg+jitter;
+  const turns=5+Math.floor(Math.random()*3);
+  while(target<rot+turns*Math.PI*2)target+=Math.PI*2;
+  const start=rot,dur=matchMedia('(prefers-reduced-motion: reduce)').matches?300:5200,t0=performance.now();
+  const ease=t=>1-Math.pow(1-t,4);
+  const step=now=>{
+    const t=Math.min(1,(now-t0)/dur);rot=start+(target-start)*ease(t);draw();
+    if(t<1)requestAnimationFrame(step);else{rot%=Math.PI*2;finish(win)}
+  };
+  requestAnimationFrame(step);
+}
+
+function finish(i){
+  const name=left[i];
+  $('turn').textContent=`Turno ${out.length+1}`;
+  $('who').textContent=name;
+  $('msg').textContent=left.length===1?'¡Último en salir! Se completó el intercambio.':'¡Sale de la ruleta!';
+  $('modal').classList.add('on');$('okBtn').focus();
+  confetti(COLORS[i%COLORS.length]);
+  left.splice(i,1);out.push(name);
+}
+$('okBtn').addEventListener('click',()=>{$('modal').classList.remove('on');spinning=false;render();$('spinBtn').focus()});
+$('spinBtn').addEventListener('click',spin);
+
+// confeti
+const fx=$('fx'),fc=fx.getContext('2d');let parts=[];
+function confetti(main){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  fx.width=innerWidth;fx.height=innerHeight;
+  const cols=[main,'#e9b949','#fff3c4','#ff4f8b','#1fa2c9'];
+  for(let i=0;i<160;i++)parts.push({x:innerWidth/2,y:innerHeight*.4,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,r:Math.random()*6+4,a:Math.random()*6,va:(Math.random()-.5)*.3,c:cols[i%cols.length],life:140});
+  if(parts.length<=160)requestAnimationFrame(tick);
+}
+function tick(){
+  fc.clearRect(0,0,fx.width,fx.height);
+  parts=parts.filter(p=>p.life-->0);
+  for(const p of parts){p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;fc.save();fc.translate(p.x,p.y);fc.rotate(p.a);fc.fillStyle=p.c;fc.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);fc.restore()}
+  if(parts.length)requestAnimationFrame(tick);else fc.clearRect(0,0,fx.width,fx.height);
+}
+
+// estrellas de fondo
+const sky=$('sky');let st='';
+for(let i=0;i<40;i++){const x=(i*37%100),y=(i*53%100),r=(i%3)+1;st+=`<circle cx="${x}%" cy="${y}%" r="${r}" fill="${i%4?'#fff3c4':'#ff4f8b'}"/>`}
+sky.innerHTML=st;
+
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+render();
+}
+</script>
+</body>
+</html>
